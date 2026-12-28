@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Employee Salary Analytics System — manage employee records, salaries, and departments backed by Express and SQLite."
+    />
+    <title>SalaryLens — Employee Salary Analytics</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 23h16M11 23v-6M16 23v-10M21 23v-14' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Mobile sidebar backdrop -->
+      <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+        <div class="sidebar-brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18" />
+              <path d="M8 17v-5" />
+              <path d="M13 17V9" />
+              <path d="M18 17V5" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">SalaryLens</span>
+            <span class="brand-subtitle">Employee Analytics</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <span class="nav-label">Workspace</span>
+          <button type="button" class="nav-item active" data-view="dashboard" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="9" rx="1" />
+              <rect x="14" y="3" width="7" height="5" rx="1" />
+              <rect x="14" y="12" width="7" height="9" rx="1" />
+              <rect x="3" y="16" width="7" height="5" rx="1" />
+            </svg>
+            <span>Dashboard</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="employees">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span>Employees</span>
+            <span class="nav-badge" id="navEmployeeCount">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="analytics">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3v18h18" />
+              <path d="m7 14 4-4 4 4 5-6" />
+            </svg>
+            <span>Analytics</span>
+            <span class="nav-tag nav-tag-live">Live</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="status-pill" id="connectionStatus" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-text" id="connectionStatusText">Checking API...</span>
+          </div>
+          <p class="sidebar-caption">UpStartInterns · Task 03</p>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="main-area">
+        <!-- Top Loading Bar -->
+        <div class="top-progress" id="topProgress" aria-hidden="true">
+          <div class="top-progress-bar"></div>
+        </div>
+
+        <!-- Sticky Topbar -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              type="button"
+              class="icon-btn mobile-menu-btn"
+              id="mobileMenuBtn"
+              aria-label="Open navigation menu"
+              aria-controls="sidebar"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            </button>
+            <div>
+              <h1 class="page-title" id="pageTitle">Dashboard</h1>
+              <p class="page-subtitle" id="pageSubtitle">
+                Real-time overview of employee headcount, salaries, and departments.
+              </p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <button
+              type="button"
+              class="btn btn-ghost icon-only-sm"
+              id="refreshBtn"
+              title="Refresh data from database"
+              aria-label="Refresh employee data"
+            >
+              <svg class="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+              <span class="btn-label">Refresh</span>
+            </button>
+
+            <button type="button" class="btn btn-primary" id="headerAddEmployeeBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Add Employee</span>
+            </button>
+          </div>
+        </header>
+
+        <main class="content">
+          <!-- Global Inline Error Banner -->
+          <div class="banner banner-error" id="globalErrorBanner" role="alert" hidden>
+            <div class="banner-body">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span id="globalErrorMessage">Unable to load employee records.</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="retryLoadBtn">Retry</button>
+          </div>
+
+          <!-- View 1: Dashboard -->
+          <section class="view active" id="view-dashboard" aria-labelledby="pageTitle">
+            <div class="kpi-grid">
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Total Employees</span>
+                  <div class="kpi-icon kpi-icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  </div>
+                </div>
+                <p class="kpi-value" id="kpiTotalEmployees">—</p>
+                <p class="kpi-meta" id="kpiTotalEmployeesMeta">Active records in SQLite</p>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Average Salary</span>
+                  <div class="kpi-icon kpi-icon-sky" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="12" y1="2" x2="12" y2="22" />
+                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
+                  </div>
+                </div>
+                <p class="kpi-value" id="kpiAverageSalary">—</p>
+                <p class="kpi-meta" id="kpiAverageSalaryMeta">Mean compensation across team</p>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Highest Salary</span>
+                  <div class="kpi-icon kpi-icon-indigo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                      <polyline points="17 6 23 6 23 12" />
+                    </svg>
+                  </div>
+                </div>
+                <p class="kpi-value" id="kpiHighestSalary">—</p>
+                <p class="kpi-meta" id="kpiHighestSalaryMeta">No records yet</p>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Department Count</span>
+                  <div class="kpi-icon kpi-icon-slate" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="4" y="2" width="16" height="20" rx="2" />
+                      <path d="M9 22v-4h6v4" />
+                      <path d="M8 6h.01" />
+                      <path d="M16 6h.01" />
+                      <path d="M12 6h.01" />
+                      <path d="M12 10h.01" />
+                      <path d="M12 14h.01" />
+                      <path d="M16 10h.01" />
+                      <path d="M16 14h.01" />
+                      <path d="M8 10h.01" />
+                      <path d="M8 14h.01" />
+                    </svg>
+                  </div>
+                </div>
+                <p class="kpi-value" id="kpiDepartmentCount">—</p>
+                <p class="kpi-meta" id="kpiDepartmentCountMeta">Unique departments represented</p>
+              </article>
+            </div>
+
+            <div class="dashboard-grid">
+              <!-- Recent Employees Snapshot -->
+              <section class="card" aria-labelledby="recentHeading">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title" id="recentHeading">Recent Employees</h2>
+                    <p class="card-subtitle">Latest records loaded directly from <code>/api/employees</code></p>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="viewAllEmployeesBtn">
+                    View all employees
+                  </button>
+                </div>
+                <div id="recentEmployeesContainer" class="table-wrap"></div>
+              </section>
+
+              <!-- Live Department Salary Chart Preview -->
+              <section class="card chart-card" aria-labelledby="upcomingAnalyticsHeading">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title" id="upcomingAnalyticsHeading">Average Salary by Department</h2>
+                    <p class="card-subtitle">Live snapshot from <code>/api/analytics</code></p>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="openFullAnalyticsBtn">
+                    Full analytics
+                  </button>
+                </div>
+                <div class="chart-card-body">
+                  <div class="chart-container chart-container-sm" id="dashboardChartWrap" hidden>
+                    <canvas id="dashboardDeptChart" aria-label="Average salary by department chart"></canvas>
+                  </div>
+                  <div class="chart-empty" id="dashboardChartEmpty">
+                    <div class="chart-placeholder-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18" />
+                        <path d="M8 17v-5" />
+                        <path d="M13 17V9" />
+                        <path d="M18 17V5" />
+                      </svg>
+                    </div>
+                    <p class="state-title">No chart data yet</p>
+                    <p class="state-text">
+                      Add employee records to render live Chart.js salary insights.
+                    </p>
+                    <button type="button" class="btn btn-primary btn-sm" id="dashboardChartAddBtn">
+                      Add Employee
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- View 2: Employee Management -->
+          <section class="view" id="view-employees" aria-label="Employee Management" hidden>
+            <div class="card">
+              <div class="toolbar">
+                <div class="toolbar-filters">
+                  <div class="search-field">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="search"
+                      id="searchInput"
+                      placeholder="Search by name, department, role, or ID..."
+                      aria-label="Search employees"
+                      autocomplete="off"
+                    />
+                  </div>
+
+                  <select id="departmentFilter" class="select-input" aria-label="Filter by department">
+                    <option value="">All Departments</option>
+                  </select>
+                </div>
+
+                <div class="toolbar-right">
+                  <span class="result-count" id="resultCount">0 employees</span>
+                  <button type="button" class="btn btn-primary" id="toolbarAddEmployeeBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span>Add Employee</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="employeeTableContainer" class="table-wrap"></div>
+            </div>
+          </section>
+
+          <!-- View 3: Salary Analytics (Chart.js + SQLite Aggregations) -->
+          <section class="view" id="view-analytics" aria-label="Salary Analytics" hidden>
+            <div class="card analytics-stage-card" id="analyticsEmptyState">
+              <div class="analytics-stage-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18" />
+                  <path d="m7 14 4-4 4 4 5-6" />
+                </svg>
+              </div>
+              <h2>No Analytics Data Yet</h2>
+              <p>
+                Add at least one employee to generate live Chart.js salary distributions, headcount share, experience correlations, and hiring trend charts directly from SQLite.
+              </p>
+              <button type="button" class="btn btn-primary" id="analyticsEmptyAddBtn">
+                Add First Employee
+              </button>
+            </div>
+
+            <div id="analyticsContent" hidden>
+              <div class="kpi-grid analytics-kpi-grid">
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Total Payroll</span>
+                    <div class="kpi-icon kpi-icon-blue" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="6" width="20" height="12" rx="2" />
+                        <circle cx="12" cy="12" r="2" />
+                        <path d="M6 12h.01M18 12h.01" />
+                      </svg>
+                    </div>
+                  </div>
+                  <p class="kpi-value" id="analyticsTotalPayroll">$0</p>
+                  <p class="kpi-meta">Combined employee salaries</p>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Lowest Salary</span>
+                    <div class="kpi-icon kpi-icon-slate" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
+                        <polyline points="17 18 23 18 23 12" />
+                      </svg>
+                    </div>
+                  </div>
+                  <p class="kpi-value" id="analyticsLowestSalary">$0</p>
+                  <p class="kpi-meta">Minimum compensation recorded</p>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Salary Spread</span>
+                    <div class="kpi-icon kpi-icon-indigo" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 20V10" />
+                        <path d="M12 20V4" />
+                        <path d="M6 20v-6" />
+                      </svg>
+                    </div>
+                  </div>
+                  <p class="kpi-value" id="analyticsSalarySpread">$0</p>
+                  <p class="kpi-meta">Gap between highest and lowest</p>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Avg. Experience</span>
+                    <div class="kpi-icon kpi-icon-sky" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                      </svg>
+                    </div>
+                  </div>
+                  <p class="kpi-value" id="analyticsAvgExperience">0 yrs</p>
+                  <p class="kpi-meta">Mean tenure across workforce</p>
+                </article>
+              </div>
+
+              <div class="analytics-grid">
+                <section class="card chart-card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Salary by Department</h2>
+                      <p class="card-subtitle" id="deptChartSubtitle">Average compensation per department</p>
+                    </div>
+                    <div class="segmented-control" id="deptChartToggle" role="group" aria-label="Department chart metric">
+                      <button type="button" class="seg-btn active" data-mode="avg">Average</button>
+                      <button type="button" class="seg-btn" data-mode="total">Total</button>
+                    </div>
+                  </div>
+                  <div class="chart-card-body">
+                    <div class="chart-container">
+                      <canvas id="deptSalaryChart" aria-label="Salary by department bar chart"></canvas>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card chart-card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Employee Headcount Share</h2>
+                      <p class="card-subtitle">Distribution of employees across departments</p>
+                    </div>
+                  </div>
+                  <div class="chart-card-body">
+                    <div class="chart-container">
+                      <canvas id="headcountChart" aria-label="Employee headcount share doughnut chart"></canvas>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card chart-card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Salary vs. Experience</h2>
+                      <p class="card-subtitle">Hover any point to inspect employee compensation</p>
+                    </div>
+                  </div>
+                  <div class="chart-card-body">
+                    <div class="chart-container">
+                      <canvas id="experienceScatterChart" aria-label="Salary versus experience scatter chart"></canvas>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card chart-card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Hiring Trends</h2>
+                      <p class="card-subtitle" id="trendChartSubtitle">Cumulative headcount by joining month</p>
+                    </div>
+                    <div class="segmented-control" id="trendChartToggle" role="group" aria-label="Hiring trend chart mode">
+                      <button type="button" class="seg-btn active" data-mode="cumulative">Cumulative</button>
+                      <button type="button" class="seg-btn" data-mode="monthly">Monthly</button>
+                    </div>
+                  </div>
+                  <div class="chart-card-body">
+                    <div class="chart-container">
+                      <canvas id="hiringTrendChart" aria-label="Hiring trends chart"></canvas>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <section class="card breakdown-card" aria-labelledby="breakdownHeading">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title" id="breakdownHeading">Department Breakdown</h2>
+                    <p class="card-subtitle">Aggregated directly in SQLite via <code>GET /api/analytics</code></p>
+                  </div>
+                </div>
+                <div id="departmentBreakdownContainer" class="table-wrap"></div>
+              </section>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Add / Edit Employee Modal -->
+    <div
+      class="modal-overlay"
+      id="employeeModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="employeeModalTitle"
+      hidden
+    >
+      <div class="modal">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title" id="employeeModalTitle">Add Employee</h2>
+            <p class="modal-subtitle" id="employeeModalSubtitle">
+              Create a new employee record stored permanently in SQLite.
+            </p>
+          </div>
+          <button type="button" class="icon-btn" id="closeEmployeeModalBtn" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="employeeForm" class="modal-form" novalidate>
+          <div class="form-alert form-alert-error" id="formErrorAlert" role="alert" hidden></div>
+
+          <div class="form-grid">
+            <div class="form-group form-span-2">
+              <label for="employeeName">Full Name <span class="req">*</span></label>
+              <input
+                type="text"
+                id="employeeName"
+                name="name"
+                placeholder="Enter full name"
+                autocomplete="name"
+                required
+              />
+              <span class="field-error" id="error-name" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="employeeDepartment">Department <span class="req">*</span></label>
+              <input
+                type="text"
+                id="employeeDepartment"
+                name="department"
+                list="departmentSuggestions"
+                placeholder="e.g., Engineering"
+                autocomplete="off"
+                required
+              />
+              <datalist id="departmentSuggestions"></datalist>
+              <span class="field-error" id="error-department" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="employeeRole">Job Role <span class="req">*</span></label>
+              <input
+                type="text"
+                id="employeeRole"
+                name="job_role"
+                placeholder="e.g., Software Engineer"
+                autocomplete="organization-title"
+                required
+              />
+              <span class="field-error" id="error-job_role" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="employeeExperience">Experience (years) <span class="req">*</span></label>
+              <input
+                type="number"
+                id="employeeExperience"
+                name="experience"
+                min="0"
+                step="1"
+                placeholder="0"
+                inputmode="numeric"
+                required
+              />
+              <span class="field-error" id="error-experience" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="employeeSalary">Salary (USD) <span class="req">*</span></label>
+              <input
+                type="number"
+                id="employeeSalary"
+                name="salary"
+                min="0"
+                step="any"
+                placeholder="0.00"
+                inputmode="decimal"
+                required
+              />
+              <span class="field-error" id="error-salary" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group form-span-2">
+              <label for="employeeJoiningDate">Joining Date <span class="req">*</span></label>
+              <input
+                type="date"
+                id="employeeJoiningDate"
+                name="joining_date"
+                required
+              />
+              <span class="field-error" id="error-joining_date" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="cancelEmployeeBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="saveEmployeeBtn">
+              <span class="btn-spinner" aria-hidden="true" hidden></span>
+              <span id="saveEmployeeBtnText">Save Employee</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div
+      class="modal-overlay"
+      id="deleteModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deleteModalTitle"
+      hidden
+    >
+      <div class="modal modal-sm">
+        <div class="modal-header">
+          <div class="delete-heading-wrap">
+            <div class="delete-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="modal-title" id="deleteModalTitle">Delete Employee</h2>
+              <p class="modal-subtitle">This action permanently removes the record from SQLite.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-body-text">
+          <p>
+            Are you sure you want to delete <strong id="deleteEmployeeName"></strong>
+            (<span id="deleteEmployeeMeta"></span>)?
+          </p>
+          <div class="form-alert form-alert-error" id="deleteErrorAlert" role="alert" hidden></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+            <span class="btn-spinner" aria-hidden="true" hidden></span>
+            <span id="confirmDeleteBtnText">Delete Employee</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="/vendor/chart.umd.min.js" defer></script>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

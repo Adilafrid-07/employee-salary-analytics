@@ -1,0 +1,19 @@
+{
+  "name": "employee-salary-analytics-backend",
+  "version": "1.0.0",
+  "description": "Backend API and SQLite database layer for the Employee Salary Analytics System (UpStartInterns Task 03)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:init": "node -e \"const { initDatabase, closeDatabase } = require('./src/config/database'); initDatabase(); closeDatabase();\""
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "chart.js": "^4.6.4",
+    "express": "^5.1.0"
+  }
+}
